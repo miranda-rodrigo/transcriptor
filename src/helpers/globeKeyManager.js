@@ -36,10 +36,12 @@ class GlobeKeyManager extends EventEmitter {
     this.hasReportedError = false;
     this.process = spawn(listenerPath);
 
+    let pendingOutput = "";
     this.process.stdout.setEncoding("utf8");
     this.process.stdout.on("data", (chunk) => {
-      chunk
-        .split(/\r?\n/)
+      const lines = (pendingOutput + chunk).split(/\r?\n/);
+      pendingOutput = lines.pop();
+      lines
         .map((line) => line.trim())
         .filter(Boolean)
         .forEach((line) => {
@@ -67,6 +69,7 @@ class GlobeKeyManager extends EventEmitter {
 
     this.process.on("exit", (code, signal) => {
       this.process = null;
+      this.emit("exit");
       if (code !== 0) {
         const error = new Error(
           `Globe key listener exited with code ${code ?? "null"} signal ${signal ?? "null"}`

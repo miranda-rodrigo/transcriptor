@@ -33,10 +33,13 @@ export const useAudioRecording = (toast, options = {}) => {
 
           audioManagerRef.current.saveTranscription(result.text);
 
-          if (result.source === "openai" && localStorage.getItem("useLocalWhisper") === "true") {
+          if (
+            result.source === "openai-fallback" &&
+            localStorage.getItem("useLocalWhisper") === "true"
+          ) {
             toast({
               title: "Fallback Mode",
-              description: "Local Whisper failed. Used OpenAI API instead.",
+              description: "Local transcription failed. Used OpenAI API instead.",
               variant: "default",
             });
           }
@@ -48,9 +51,9 @@ export const useAudioRecording = (toast, options = {}) => {
     const handleToggle = () => {
       const currentState = audioManagerRef.current.getState();
 
-      if (!currentState.isRecording && !currentState.isProcessing) {
+      if (!currentState.isStarting && !currentState.isRecording && !currentState.isProcessing) {
         audioManagerRef.current.startRecording();
-      } else if (currentState.isRecording) {
+      } else if (currentState.isStarting || currentState.isRecording) {
         audioManagerRef.current.stopRecording();
       }
     };
@@ -58,7 +61,7 @@ export const useAudioRecording = (toast, options = {}) => {
     // Set up listener for push-to-talk start
     const handleStart = () => {
       const currentState = audioManagerRef.current.getState();
-      if (!currentState.isRecording && !currentState.isProcessing) {
+      if (!currentState.isStarting && !currentState.isRecording && !currentState.isProcessing) {
         audioManagerRef.current.startRecording();
       }
     };
@@ -66,7 +69,7 @@ export const useAudioRecording = (toast, options = {}) => {
     // Set up listener for push-to-talk stop
     const handleStop = () => {
       const currentState = audioManagerRef.current.getState();
-      if (currentState.isRecording) {
+      if (currentState.isStarting || currentState.isRecording) {
         audioManagerRef.current.stopRecording();
       }
     };
@@ -131,9 +134,11 @@ export const useAudioRecording = (toast, options = {}) => {
   };
 
   const toggleListening = () => {
-    if (!isRecording && !isProcessing) {
+    const state = audioManagerRef.current?.getState();
+    if (!state) return;
+    if (!state.isStarting && !state.isRecording && !state.isProcessing) {
       startRecording();
-    } else if (isRecording) {
+    } else if (state.isStarting || state.isRecording) {
       stopRecording();
     }
   };

@@ -37,6 +37,8 @@ class AudioManager {
     this.cachedReasoningPreference = null;
     this.processingGeneration = 0;
     this.activeStream = null;
+    this.pendingStart = null;
+    this.disposed = false;
   }
 
   isSoundFeedbackEnabled() {
@@ -104,16 +106,23 @@ class AudioManager {
   }
 
   async startRecording() {
+    if (this.disposed || this.pendingStart || this.isRecording || this.isProcessing) {
+      return false;
+    }
+    const request = {};
+    this.pendingStart = request;
+    let stream;
     try {
-      if (this.isRecording || this.isProcessing || this.mediaRecorder?.state === "recording") {
+      const constraints = await this.getAudioConstraints();
+      if (this.pendingStart !== request) return false;
+      stream = await navigator.mediaDevices.getUserMedia(constraints);
+      if (this.pendingStart !== request) {
+        this.stopStreamTracks(stream);
         return false;
       }
 
-      const constraints = await this.getAudioConstraints();
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-
-      this.mediaRecorder = new MediaRecorder(stream);
       this.activeStream = stream;
+      this.mediaRecorder = new MediaRecorder(stream);
       this.audioChunks = [];
       this.recordingStartTime = Date.now();
       this.recordingMimeType = this.mediaRecorder.mimeType || "audio/webm";
@@ -146,6 +155,10 @@ class AudioManager {
 
       return true;
     } catch (error) {
+      this.stopStreamTracks(stream);
+      if (this.pendingStart !== request) return false;
+      this.isRecording = false;
+      this.mediaRecorder = null;
       // Provide more specific error messages
       let errorTitle = "Recording Error";
       let errorDescription = `Failed to access microphone: ${error.message}`;
@@ -168,10 +181,14 @@ class AudioManager {
         description: errorDescription,
       });
       return false;
+    } finally {
+      if (this.pendingStart === request) this.pendingStart = null;
     }
   }
 
   stopRecording() {
+    const wasStarting = !!this.pendingStart;
+    this.pendingStart = null;
     if (this.mediaRecorder?.state === "recording") {
       if (this.isSoundFeedbackEnabled()) {
         playStopTone();
@@ -180,11 +197,13 @@ class AudioManager {
       this.stopStreamTracks();
       return true;
     }
-    return false;
+    return wasStarting;
   }
 
   cancelRecording() {
     this.processingGeneration += 1;
+    const wasStarting = !!this.pendingStart;
+    this.pendingStart = null;
 
     if (this.mediaRecorder && this.mediaRecorder.state === "recording") {
       this.mediaRecorder.onstop = () => {
@@ -210,7 +229,7 @@ class AudioManager {
       return true;
     }
 
-    return false;
+    return wasStarting;
   }
 
   async processAudio(audioBlob, metadata = {}) {
@@ -1319,12 +1338,17 @@ class AudioManager {
     return {
       isRecording: this.isRecording,
       isProcessing: this.isProcessing,
+      isStarting: !!this.pendingStart,
     };
   }
 
   cleanup() {
-    if (this.mediaRecorder?.state === "recording") {
-      this.stopRecording();
+    this.disposed = true;
+    this.cancelRecording();
+    this.stopStreamTracks();
+    if (this.mediaRecorder) {
+      this.mediaRecorder.onstop = null;
+      this.mediaRecorder.ondataavailable = null;
     }
     this.onStateChange = null;
     this.onError = null;

@@ -45,10 +45,7 @@ export const MicrophoneSettings: React.FC<MicrophoneSettingsProps> = ({
     setError(null);
 
     try {
-      // Request permission first to get device labels
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((track) => track.stop());
-
+      // Listing devices must never activate the microphone.
       const allDevices = await navigator.mediaDevices.enumerateDevices();
       const audioInputs = allDevices
         .filter((d) => d.kind === "audioinput")

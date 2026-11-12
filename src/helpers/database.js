@@ -13,6 +13,7 @@ try {
 const path = require("path");
 const fs = require("fs");
 const { app } = require("electron");
+const trainingDataLogger = require("./trainingDataLogger");
 
 class DatabaseManager {
   constructor() {
@@ -96,6 +97,7 @@ class DatabaseManager {
 
   clearTranscriptions() {
     try {
+      trainingDataLogger.clear();
       if (this.db) {
       const stmt = this.db.prepare("DELETE FROM transcriptions");
       const result = stmt.run();
@@ -114,6 +116,10 @@ class DatabaseManager {
 
   deleteTranscription(id) {
     try {
+      const transcription = this.db
+        ? this.db.prepare("SELECT text FROM transcriptions WHERE id = ?").get(id)
+        : this.memoryStore.find((entry) => entry.id === id);
+      if (transcription) trainingDataLogger.removeText(transcription.text);
       if (this.db) {
       const stmt = this.db.prepare("DELETE FROM transcriptions WHERE id = ?");
       const result = stmt.run(id);

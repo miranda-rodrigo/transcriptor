@@ -28,4 +28,36 @@ function getCount() {
   }
 }
 
-module.exports = { append, getCount, getFilePath };
+function clear() {
+  fs.rmSync(getFilePath(), { force: true });
+}
+
+function removeText(text) {
+  if (!text) return;
+  const file = getFilePath();
+  let content;
+  try {
+    content = fs.readFileSync(file, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return;
+    throw error;
+  }
+  const target = text.trim();
+  const remaining = content.split("\n").filter((line) => {
+    if (!line.trim()) return false;
+    const entry = JSON.parse(line);
+    return entry.prompt?.trim() !== target && entry.completion?.trim() !== target;
+  });
+  // Atomic replacement avoids leaving a partially rewritten training file.
+  const temporary = `${file}.tmp`;
+  try {
+    fs.writeFileSync(temporary, remaining.length ? remaining.join("\n") + "\n" : "", {
+      mode: 0o600,
+    });
+    fs.renameSync(temporary, file);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
+}
+
+module.exports = { append, getCount, getFilePath, clear, removeText };

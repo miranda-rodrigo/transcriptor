@@ -89,9 +89,11 @@ Cloud API keys can go in `.env` (`cp env.example .env`) or in the Control Panel.
 npm run pack
 # Output: dist/mac-arm64/OpenWhispr.app
 
-# Unsigned DMG + zip
-CSC_IDENTITY_AUTO_DISCOVERY=false npm run build:mac -- --arm64 --publish never
+# Recommended local installer: build, verify and deliver DMG to your home folder
+npm run dmg
 ```
+
+See [the DMG workflow](packaging/README.md) for the one-command local build.
 
 Signed/notarized builds (`npm run build:mac` with Apple secrets) are optional and not what this fork currently publishes.
 

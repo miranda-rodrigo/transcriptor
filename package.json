@@ -1,6 +1,6 @@
 {
   "name": "open-whispr",
-  "version": "1.2.14",
+  "version": "1.2.15",
   "description": "A desktop dictation application using whisper.cpp for speech-to-text transcription",
   "main": "main.js",
   "private": true,
@@ -33,7 +33,9 @@
     "format": "npm run format:js",
     "format:check": "eslint . && cd src && eslint . && prettier --check \"**/*.{js,jsx,ts,tsx,json,css,md}\"",
     "preview": "cd src && vite preview",
-    "clean": "node cleanup.js"
+    "clean": "node cleanup.js",
+    "dmg": "node packaging/build-dmg.cjs",
+    "test:regression": "node --test tests/*.test.cjs"
   },
   "keywords": [
     "dictation",

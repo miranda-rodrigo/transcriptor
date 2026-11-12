@@ -277,3 +277,6 @@ $RECYCLE.BIN/
 .Trashes
 ehthumbs.db
 Thumbs.db 
+
+# Isolated local DMG packaging workspace
+packaging/.build.noindex/

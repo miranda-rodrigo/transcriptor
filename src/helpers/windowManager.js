@@ -163,9 +163,6 @@ class WindowManager {
   }
 
   sendStopDictation() {
-    if (this.hotkeyManager.isInListeningMode()) {
-      return;
-    }
     if (this.mainWindow && !this.mainWindow.isDestroyed()) {
       this.mainWindow.webContents.send("stop-dictation");
     }
